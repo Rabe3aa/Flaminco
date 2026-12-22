@@ -117,7 +117,28 @@ body {
   transform: none;
 }
 
+/* New Year theme: swinging bells */
+@keyframes swing {
+  0%, 100% { transform: rotate(14deg); }
+  50% { transform: rotate(-14deg); }
+}
+
+.animate-swing {
+  transform-origin: 30px 7px;
+  animation: swing 2.4s ease-in-out infinite;
+}
+
+.animate-bell {
+  transform-origin: 50% 10%;
+  animation: swing 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-swing,
+  .animate-bell {
+    animation: none;
+  }
+
   .animate-fade-up,
   .animate-fade-scale,
   .animate-star,
