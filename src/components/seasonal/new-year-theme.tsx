@@ -32,6 +32,8 @@ function Festivities() {
   const [heard, setHeard] = useState(false);
   const nextMelody = useRef<Melody>("jingle");
   const greeted = useRef(false);
+  const pathname = usePathname();
+  const lastPath = useRef(pathname);
 
   // Ring as soon as the page opens. Most browsers block sound until the visitor
   // interacts, so otherwise ring on their first click, tap or key press.
@@ -63,6 +65,13 @@ function Festivities() {
       stopListening();
     };
   }, [muted]);
+
+  // Once sound is unlocked, every page the visitor opens rings by itself.
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    if (!muted && greeted.current) playBells("jingle");
+  }, [pathname, muted]);
 
   useEffect(() => stopBells, []);
 
