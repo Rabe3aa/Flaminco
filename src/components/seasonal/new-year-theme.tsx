@@ -43,8 +43,8 @@ function Festivities() {
     let active = true;
 
     const greet = async (event?: Event) => {
-      // The theme's own buttons handle their sound themselves.
-      if ((event?.target as Element | undefined)?.closest?.("[data-new-year]")) return;
+      // The bell and mute buttons handle their sound themselves.
+      if ((event?.target as Element | undefined)?.closest?.("[data-sound-control]")) return;
       // Stays pending until sound is unlocked (a swipe, for one, does not).
       await unlockBells();
       if (!active || greeted.current) return;
@@ -100,9 +100,10 @@ function Festivities() {
       <Snowfall />
       <Garland />
 
-      <div data-new-year className="fixed bottom-4 left-4 z-[70] flex items-end gap-3">
+      <div className="fixed bottom-4 left-4 z-[70] flex items-end gap-3">
         <button
           type="button"
+          data-sound-control
           onClick={ring}
           aria-label="Ring the New Year bells"
           title="Ring the bells"
@@ -130,6 +131,7 @@ function Festivities() {
               </button>
               <button
                 type="button"
+                data-sound-control
                 onClick={toggleMute}
                 aria-label={muted ? "Turn bell sound on" : "Turn bell sound off"}
                 className="cursor-pointer rounded-full p-1 text-brand-primary hover:bg-brand-bg"
