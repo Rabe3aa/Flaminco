@@ -79,13 +79,22 @@ export function stopBells() {
   output = null;
 }
 
+/**
+ * Resolves once the browser lets the page make sound; until then it stays
+ * pending. Call it from a click or key handler to unlock audio.
+ */
+export function unlockBells(): Promise<void> {
+  context ??= new AudioContext();
+  return context.resume();
+}
+
 export function playBells(melody: Melody) {
   context ??= new AudioContext();
   void context.resume();
   stopBells();
 
   output = context.createGain();
-  output.gain.value = 0.11;
+  output.gain.value = 0.16;
   output.connect(context.destination);
 
   const { notes, ring } = MELODIES[melody];

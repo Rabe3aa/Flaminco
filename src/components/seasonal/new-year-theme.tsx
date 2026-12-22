@@ -3,11 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Bell, Volume2, VolumeX, X } from "lucide-react";
-import { playBells, stopBells, type Melody } from "./bells";
+import { playBells, stopBells, unlockBells, type Melody } from "./bells";
 import { Snowfall, SNOW_BURST_EVENT } from "./snowfall";
 
 const MUTED_KEY = "newyear-muted";
-const GREETED_KEY = "newyear-greeted";
 
 /** The theme shows itself from 1 December to 10 January, then disappears. */
 function isHolidaySeason() {
@@ -30,29 +29,39 @@ export function NewYearTheme() {
 function Festivities() {
   const [muted, setMuted] = useState(() => localStorage.getItem(MUTED_KEY) === "1");
   const [showCard, setShowCard] = useState(true);
+  const [heard, setHeard] = useState(false);
   const nextMelody = useRef<Melody>("jingle");
+  const greeted = useRef(false);
 
-  // Browsers block sound until the visitor interacts with the page, so the
-  // bells greet them on their first click or key press, once per session.
+  // Ring as soon as the page opens. Most browsers block sound until the visitor
+  // interacts, so otherwise ring on their first click, tap or key press.
   useEffect(() => {
-    if (muted || sessionStorage.getItem(GREETED_KEY)) return;
+    if (muted || greeted.current) return;
+    const events = ["pointerup", "touchend", "click", "keydown"];
+    let active = true;
 
-    const greet = (event: Event) => {
+    const greet = async (event?: Event) => {
       // The theme's own buttons handle their sound themselves.
-      if ((event.target as Element).closest?.("[data-new-year]")) return;
-      sessionStorage.setItem(GREETED_KEY, "1");
+      if ((event?.target as Element | undefined)?.closest?.("[data-new-year]")) return;
+      // Stays pending until sound is unlocked (a swipe, for one, does not).
+      await unlockBells();
+      if (!active || greeted.current) return;
+      greeted.current = true;
       nextMelody.current = "bigben";
+      setHeard(true);
       playBells("jingle");
       stopListening();
     };
-    const stopListening = () => {
-      window.removeEventListener("click", greet, true);
-      window.removeEventListener("keydown", greet, true);
-    };
+    const stopListening = () =>
+      events.forEach((name) => window.removeEventListener(name, greet, true));
 
-    window.addEventListener("click", greet, true);
-    window.addEventListener("keydown", greet, true);
-    return stopListening;
+    events.forEach((name) => window.addEventListener(name, greet, true));
+    void greet();
+
+    return () => {
+      active = false;
+      stopListening();
+    };
   }, [muted]);
 
   useEffect(() => stopBells, []);
@@ -64,7 +73,8 @@ function Festivities() {
 
   const ring = () => {
     saveMuted(false);
-    sessionStorage.setItem(GREETED_KEY, "1");
+    greeted.current = true;
+    setHeard(true);
     playBells(nextMelody.current);
     nextMelody.current = nextMelody.current === "jingle" ? "bigben" : "jingle";
     window.dispatchEvent(new Event(SNOW_BURST_EVENT));
@@ -72,7 +82,7 @@ function Festivities() {
 
   const toggleMute = () => {
     if (!muted) stopBells();
-    sessionStorage.setItem(GREETED_KEY, "1");
+    greeted.current = true;
     saveMuted(!muted);
   };
 
@@ -94,7 +104,12 @@ function Festivities() {
 
         {showCard && (
           <div className="animate-fade-up flex items-center gap-3 rounded-2xl border border-brand-primary/10 bg-white/95 py-2 pl-4 pr-2 shadow-xl">
-            <Countdown muted={muted} />
+            <div>
+              <Countdown muted={muted} />
+              {!heard && !muted && (
+                <p className="mt-1 text-xs text-brand-primary">Tap anywhere to hear the bells 🔔</p>
+              )}
+            </div>
             <div className="flex flex-col gap-1">
               <button
                 type="button"
